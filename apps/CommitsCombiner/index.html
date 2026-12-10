@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>提交合辑 · LeetCode × GitHub</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101828'/%3E%3Ctext x='32' y='44' font-size='34' font-family='Segoe UI, Arial' font-weight='700' fill='white' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="app">
+        <!-- 页头 -->
+        <header class="header">
+            <div class="brand">
+                <div class="brand-badge">C</div>
+                <div class="brand-text">
+                    <h1>提交合辑</h1>
+                    <p>LeetCode × GitHub · 年度提交热力图</p>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <label class="year-label" for="yearSelect">年份</label>
+                <div class="select-wrap">
+                    <select id="yearSelect" title="选择要查看的年份"></select>
+                    <svg class="select-chevron" viewBox="0 0 12 12" aria-hidden="true">
+                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </div>
+
+                <div class="segmented" role="group" aria-label="显示模式">
+                    <input type="radio" name="displayMode" id="modeBoth" value="both" checked />
+                    <label for="modeBoth">都显示</label>
+                    <input type="radio" name="displayMode" id="modeLeetCode" value="leetcode" />
+                    <label for="modeLeetCode">只显示力扣</label>
+                    <input type="radio" name="displayMode" id="modeGitHub" value="github" />
+                    <label for="modeGitHub">只显示 GitHub</label>
+                </div>
+
+                <div class="progress" id="updateProgress" hidden><span></span></div>
+                <button type="button" class="btn-primary" id="updateButton" title="获取所选年份的力扣与 GitHub 提交记录">更新</button>
+            </div>
+        </header>
+
+        <!-- 账号设置 -->
+        <section class="card account-card">
+            <div class="account-head">
+                <span class="account-title">账号主页</span>
+                <span class="account-tip">输入自己的主页后自动保存在本机；力扣数据受跨域限制，需经代理读取</span>
+            </div>
+            <div class="account-fields">
+                <label class="account-field">
+                    <span class="field-label"><i class="dot dot-github"></i>GitHub 主页</span>
+                    <input id="githubInput" type="text" autocomplete="off" spellcheck="false"
+                           placeholder="https://github.com/yourname" />
+                </label>
+                <label class="account-field">
+                    <span class="field-label"><i class="dot dot-leetcode"></i>力扣主页</span>
+                    <input id="leetcodeInput" type="text" autocomplete="off" spellcheck="false"
+                           placeholder="https://leetcode.cn/u/yourname/" />
+                </label>
+            </div>
+        </section>
+
+        <!-- 概览卡片 -->
+        <section class="stats">
+            <article class="card stat-card">
+                <div class="stat-label"><i class="dot dot-ink"></i>总提交</div>
+                <div class="stat-value" id="totalValue">0</div>
+                <div class="stat-hint" id="totalHint">当前显示范围</div>
+            </article>
+            <article class="card stat-card">
+                <div class="stat-label"><i class="dot dot-leetcode"></i>力扣</div>
+                <div class="stat-value" id="leetcodeValue">0</div>
+                <div class="stat-hint" id="leetcodeHint">未设置主页</div>
+            </article>
+            <article class="card stat-card">
+                <div class="stat-label"><i class="dot dot-github"></i>GitHub</div>
+                <div class="stat-value" id="githubValue">0</div>
+                <div class="stat-hint" id="githubHint">未设置主页</div>
+            </article>
+            <article class="card stat-card">
+                <div class="stat-label"><i class="dot dot-accent"></i>活跃天数</div>
+                <div class="stat-value" id="activeDaysValue">0</div>
+                <div class="stat-hint" id="activeDaysHint">当前显示范围</div>
+            </article>
+        </section>
+
+        <!-- 年度日历 -->
+        <section class="card calendar-card">
+            <div class="card-head">
+                <div class="card-head-title">
+                    <h2>年度提交日历</h2>
+                    <span class="year-chip" id="yearChip">2026 年</span>
+                </div>
+                <div class="legend">
+                    <span>少</span>
+                    <i class="level-swatch level-0"></i>
+                    <i class="level-swatch level-1"></i>
+                    <i class="level-swatch level-2"></i>
+                    <i class="level-swatch level-3"></i>
+                    <i class="level-swatch level-4"></i>
+                    <span>多</span>
+                    <span class="legend-note">· 深浅按全年单日提交量相对比例</span>
+                </div>
+            </div>
+
+            <div class="empty-banner" id="emptyBanner" hidden>
+                <span id="emptyBannerText">该年份还没有记录。输入主页后点击右上角「更新」获取提交记录。</span>
+            </div>
+
+            <div class="calendar-scroll">
+                <div class="calendar-root">
+                    <div class="weekday-labels" id="weekdayLabels"></div>
+                    <div class="months" id="monthsPanel"></div>
+                </div>
+            </div>
+
+            <div class="calendar-foot">
+                <span id="calendarFootNote"></span>
+                <span id="calendarRangeText"></span>
+            </div>
+        </section>
+
+        <!-- 数据分析 -->
+        <section class="card analysis-card">
+            <div class="card-head">
+                <div>
+                    <h2>数据分析</h2>
+                    <p class="card-sub">用于分析年度提交画像的图表视图</p>
+                </div>
+                <span class="analysis-chip" id="analysisChip">2026 年 · 都显示</span>
+            </div>
+
+            <div class="charts" id="charts">
+                <div class="chart-panel">
+                    <div class="chart-title">月度提交分布</div>
+                    <div class="chart-sub">每月力扣与 GitHub 的提交次数</div>
+                    <div class="chart" id="monthlyChart"></div>
+                </div>
+                <div class="chart-panel">
+                    <div class="chart-title">平台占比</div>
+                    <div class="chart-sub">当前范围内各平台的贡献比例</div>
+                    <div class="chart" id="platformChart"></div>
+                </div>
+                <div class="chart-panel">
+                    <div class="chart-title">星期活跃度</div>
+                    <div class="chart-sub">按星期汇总的提交次数</div>
+                    <div class="chart" id="weekdayChart"></div>
+                </div>
+            </div>
+
+            <div class="insights" id="insights"></div>
+        </section>
+
+        <!-- 页脚 -->
+        <footer class="footer">
+            <div class="footer-left">
+                <span id="statusText" class="status muted">就绪</span>
+                <span class="footer-dim">· 数据只保存在本机浏览器</span>
+            </div>
+            <div class="footer-right">
+                <button type="button" class="link-btn" id="exportButton">导出 JSON</button>
+                <span class="footer-sep">|</span>
+                <button type="button" class="link-btn" id="importButton">导入 JSON</button>
+                <span class="footer-sep">|</span>
+                <span id="lastUpdated">尚未更新</span>
+            </div>
+        </footer>
+    </div>
+
+    <div class="tooltip" id="tooltip" hidden></div>
+    <div class="toast" id="toast" hidden></div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden />
+
+    <script src="config.js?v=2"></script>
+    <script src="app.js?v=2"></script>
+</body>
+</html>

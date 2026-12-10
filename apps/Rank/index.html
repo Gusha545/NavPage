@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>从夯到拉</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FE0000'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Segoe UI, Arial' font-weight='700' fill='%23000' text-anchor='middle'%3E夯%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="app">
+        <h1 class="title">从夯到拉</h1>
+
+        <div class="board" id="board">
+            <section class="tier">
+                <div class="tier-label label-hang">夯</div>
+                <div class="tier-zone drop-zone" data-zone="hang"></div>
+            </section>
+
+            <section class="tier">
+                <div class="tier-label label-top">顶级</div>
+                <div class="tier-zone drop-zone" data-zone="top"></div>
+            </section>
+
+            <section class="tier">
+                <div class="tier-label label-elite">人上人</div>
+                <div class="tier-zone drop-zone" data-zone="elite"></div>
+            </section>
+
+            <section class="tier">
+                <div class="tier-label label-npc">NPC</div>
+                <div class="tier-zone drop-zone" data-zone="npc"></div>
+            </section>
+
+            <section class="tier">
+                <div class="tier-label label-lame">拉完了</div>
+                <div class="tier-zone drop-zone" data-zone="lame"></div>
+            </section>
+        </div>
+
+        <section class="waiting">
+            <div class="waiting-head">
+                <span class="waiting-hint">📁 拖拽图片到此处（右键移除 | 中键标记）</span>
+                <button type="button" class="btn-pick" id="pickButton">选择图片</button>
+            </div>
+            <div class="waiting-zone drop-zone" data-zone="waiting" id="waitingZone"></div>
+        </section>
+
+        <input type="file" id="fileInput" accept="image/*" multiple hidden />
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,496 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-mode="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0f1110">
+  <title>起始页</title>
+  <script>
+    // 首屏前先套用主题，避免闪烁
+    try {
+      var savedConfig = JSON.parse(localStorage.getItem("navi-config-v1") || "null");
+      var savedTheme = savedConfig && savedConfig.theme;
+      if (savedTheme && (savedTheme.mode === "dark" || savedTheme.mode === "light")) {
+        document.documentElement.dataset.mode = savedTheme.mode;
+      } else if (savedTheme && savedTheme.mode === "custom" && savedTheme.customBg) {
+        var hex = String(savedTheme.customBg).replace("#", "");
+        if (hex.length === 3) hex = hex.split("").map(function (c) { return c + c; }).join("");
+        if (hex.length === 6) {
+          var r = parseInt(hex.slice(0, 2), 16);
+          var g = parseInt(hex.slice(2, 4), 16);
+          var b = parseInt(hex.slice(4, 6), 16);
+          var light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.42;
+          document.documentElement.dataset.mode = "custom";
+          document.documentElement.style.setProperty("--bg", savedTheme.customBg);
+          document.documentElement.style.setProperty("--text", light ? "#1a1b17" : "#f3f2ec");
+        }
+      }
+    } catch (err) {}
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23ffa200'/%3E%3Ccircle cx='32' cy='32' r='11' fill='none' stroke='%23101210' stroke-width='5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=20261210e">
+</head>
+<body data-texture="none">
+
+  <!-- 背景层 -->
+  <div class="bg" aria-hidden="true">
+    <img class="bg-photo" id="bg-photo" alt="" aria-hidden="true" draggable="false">
+    <div class="bg-dim" id="bg-dim"></div>
+    <div class="bg-texture" id="bg-texture"></div>
+    <div class="bg-veil"></div>
+  </div>
+
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">起始页</span>
+      </div>
+      <div class="topbar-actions">
+        <select class="preset-quick" id="preset-quick" aria-label="快速切换预设" title="快速切换预设"></select>
+        <button class="icon-btn glass" id="settings-open" type="button" title="打开设置 (E)" aria-label="打开设置">
+          <svg class="icon"><use href="#i-settings"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage" data-mode="grid">
+
+      <section class="search-wrap" id="search-wrap" aria-label="搜索">
+        <form class="search" id="search-form" role="search" autocomplete="off">
+          <svg class="icon search-glyph"><use href="#i-search"></use></svg>
+          <input
+            id="search-input"
+            class="search-input"
+            type="text"
+            name="q"
+            placeholder="搜索，或输入网址直接跳转"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="搜索或输入网址">
+          <span class="search-divider" aria-hidden="true"></span>
+          <button
+            class="engine-trigger"
+            id="engine-trigger"
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            title="切换搜索引擎">
+            <span class="engine-trigger-icon" id="engine-trigger-icon"></span>
+            <span class="engine-trigger-name" id="engine-trigger-name">Google</span>
+            <svg class="icon chevron"><use href="#i-chevron"></use></svg>
+          </button>
+        </form>
+        <div class="engine-menu" id="engine-menu" role="listbox" aria-label="搜索引擎" hidden></div>
+        <p class="search-hint">按 <kbd>/</kbd> 聚焦 · <kbd>Enter</kbd> 访问或搜索</p>
+      </section>
+
+      <div class="group-chips" id="group-chips" aria-label="分组过滤"></div>
+
+      <div class="grid-overlay" id="grid-overlay" aria-hidden="true" hidden></div>
+
+      <nav class="shortcuts" id="shortcuts" aria-label="快捷导航"></nav>
+
+    </main>
+  </div>
+
+  <!-- 背景音乐控制 -->
+  <div class="music-dock" id="music-dock" hidden>
+    <button class="music-btn" id="music-toggle" type="button" aria-label="播放背景音乐" title="播放 / 暂停">
+      <svg class="icon i-play"><use href="#i-play"></use></svg>
+      <svg class="icon i-pause"><use href="#i-pause"></use></svg>
+    </button>
+    <div class="music-eq" aria-hidden="true"><i></i><i></i><i></i></div>
+    <input class="music-volume" id="music-volume-dock" type="range" min="0" max="1" step="0.02" aria-label="音量">
+  </div>
+
+  <audio id="audio" preload="none"></audio>
+
+  <!-- 设置抽屉 -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="drawer-panel" id="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <header class="drawer-head">
+        <h2 id="drawer-title">设置</h2>
+        <button class="icon-btn" id="drawer-close" type="button" aria-label="关闭设置">
+          <svg class="icon"><use href="#i-close"></use></svg>
+        </button>
+      </header>
+
+      <div class="drawer-body" id="drawer-body">
+
+        <!-- 外观 -->
+        <section class="section" data-key="theme" data-open="true">
+          <button class="section-toggle" type="button" aria-expanded="true">
+            <span class="section-toggle-label">外观</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <div class="field">
+            <span class="field-label">主题</span>
+            <div class="segmented" id="theme-mode" role="group" aria-label="主题模式">
+              <button type="button" data-mode="light">浅色</button>
+              <button type="button" data-mode="dark">深色</button>
+              <button type="button" data-mode="custom">自定义</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span class="field-label">强调色</span>
+              <input class="color-input" type="color" id="accent-color" value="#ffa200">
+            </label>
+            <label class="field" id="custom-bg-field">
+              <span class="field-label">背景色</span>
+              <input class="color-input" type="color" id="custom-bg" value="#1a1b17">
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="texture-select">纹理</label>
+            <select class="select" id="texture-select">
+              <option value="none">无</option>
+              <option value="noise">噪点</option>
+              <option value="grid">网格</option>
+              <option value="dots">圆点</option>
+              <option value="stripes">条纹</option>
+              <option value="aurora">极光流</option>
+              <option value="mesh">渐变网格</option>
+              <option value="pulse">明暗呼吸</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">纹理强度</span><output id="texture-opacity-val">35%</output></div>
+            <input class="range" type="range" id="texture-opacity" min="0" max="1" step="0.05" value="0.35">
+          </div>
+
+          <div class="field">
+            <span class="field-label">背景图片</span>
+            <div class="inline-input">
+              <input class="text-input" type="text" id="bg-url" placeholder="粘贴图片 URL">
+              <button class="mini-btn" type="button" id="bg-upload-btn">上传</button>
+              <button class="mini-btn ghost" type="button" id="bg-clear-btn">清除</button>
+            </div>
+            <p class="field-help" id="bg-status">未设置背景图片</p>
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">背景模糊</span><output id="bg-blur-val">0</output></div>
+            <input class="range" type="range" id="bg-blur" min="0" max="24" step="1" value="0">
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">背景暗化</span><output id="bg-dim-val">15%</output></div>
+            <input class="range" type="range" id="bg-dim" min="0" max="0.85" step="0.05" value="0.15">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="bg-fit">填充方式</label>
+            <select class="select" id="bg-fit">
+              <option value="cover">填充</option>
+              <option value="contain">适应</option>
+              <option value="tile">平铺</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="bg-loop">GIF 播放</label>
+            <select class="select" id="bg-loop">
+              <option value="loop">循环播放</option>
+              <option value="once">只播放一次</option>
+            </select>
+            <p class="field-help">仅对上传的 GIF 背景生效。</p>
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">圆角</span><output id="radius-val">18px</output></div>
+            <input class="range" type="range" id="radius" min="8" max="32" step="1" value="18">
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">动效强度</span><output id="motion-val">100%</output></div>
+            <input class="range" type="range" id="motion" min="0" max="1.6" step="0.1" value="1">
+          </div>
+
+          </div></div>
+        </section>
+
+        <!-- 布局 -->
+        <section class="section" data-key="layout" data-open="true">
+          <button class="section-toggle" type="button" aria-expanded="true">
+            <span class="section-toggle-label">布局</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <label class="switch-row">
+            <span>显示搜索栏</span>
+            <input type="checkbox" id="show-bar" checked>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          <label class="switch-row">
+            <span>显示导航按钮</span>
+            <input type="checkbox" id="show-buttons" checked>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          <div class="field">
+            <label class="field-label" for="layout-mode">排列方式</label>
+            <select class="select" id="layout-mode">
+              <option value="grid">下方网格</option>
+              <option value="centered-stack">居中竖排</option>
+              <option value="dense-row">紧凑横排</option>
+              <option value="scattered">自由散布（可拖拽）</option>
+            </select>
+            <p class="field-help">切换布局会触发丝滑动画。<b>自由散布</b>模式下可直接拖拽按钮。</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="layout-columns">每行列数</label>
+            <select class="select" id="layout-columns">
+              <option value="auto">自动</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+            <p class="field-help">下方网格 / 居中竖排按<b>列</b>生效，紧凑横排按<b>行</b>生效。</p>
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">按钮大小</span><output id="btn-size-val">64px</output></div>
+            <input class="range" type="range" id="btn-size" min="48" max="96" step="2" value="64">
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">按钮间距</span><output id="btn-gap-val">16px</output></div>
+            <input class="range" type="range" id="btn-gap" min="4" max="40" step="2" value="16">
+          </div>
+
+          <label class="switch-row">
+            <span>显示按钮名称</span>
+            <input type="checkbox" id="show-labels" checked>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          <label class="switch-row">
+            <span>在新标签页打开</span>
+            <input type="checkbox" id="new-tab" checked>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          </div></div>
+        </section>
+
+        <!-- scattered 网格吸附 -->
+        <section class="section" data-key="scattered" data-open="false">
+          <button class="section-toggle" type="button" aria-expanded="false">
+            <span class="section-toggle-label">自由散布 · 网格吸附</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <p class="field-help" style="margin:0 0 14px">这些设置只在「自由散布」模式下生效。开启吸附后，拖拽按钮会自动对齐到网格点。</p>
+
+          <label class="switch-row">
+            <span>拖拽时启用网格吸附</span>
+            <input type="checkbox" id="snap-grid">
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">吸附步长</span><output id="snap-step-val">16px</output></div>
+            <input class="range" type="range" id="snap-step" min="4" max="64" step="2" value="16">
+          </div>
+
+          <label class="switch-row">
+            <span>拖拽时显示网格线</span>
+            <input type="checkbox" id="snap-draw" checked>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          </div></div>
+        </section>
+
+        <!-- 分组 -->
+        <section class="section" data-key="groups" data-open="true">
+          <button class="section-toggle" type="button" aria-expanded="true">
+            <span class="section-toggle-label">分组</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <div id="group-list" class="group-list"></div>
+          <p class="field-help">点击分组名可重命名；删除分组时，组内按钮会自动归入「常用」。</p>
+
+          </div></div>
+        </section>
+
+        <!-- 预设 -->
+        <section class="section" data-key="presets" data-open="false">
+          <button class="section-toggle" type="button" aria-expanded="false">
+            <span class="section-toggle-label">预设</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <div class="field">
+            <label class="field-label" for="preset-select">当前预设</label>
+            <select class="select" id="preset-select"></select>
+          </div>
+          <p class="field-help">默认配置来自同目录的 <code>config.default.json</code>：首次访问与「恢复默认」都会使用它。另可放置 <code>config.json</code> 作为额外预设。</p>
+
+          </div></div>
+        </section>
+
+        <!-- 搜索引擎 -->
+        <section class="section" data-key="engines" data-open="false">
+          <button class="section-toggle" type="button" aria-expanded="false">
+            <span class="section-toggle-label">搜索引擎</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <div class="editor-list" id="engine-list"></div>
+          <button class="add-btn" type="button" id="engine-add">
+            <svg class="icon"><use href="#i-plus"></use></svg>添加搜索引擎
+          </button>
+          <div class="field" style="margin-top:16px">
+            <label class="field-label" for="default-engine">默认搜索引擎</label>
+            <select class="select" id="default-engine"></select>
+          </div>
+          <p class="field-help">搜索地址中用 <code>{q}</code> 表示关键词，例如 <code>https://example.com/search?q={q}</code>。</p>
+
+          </div></div>
+        </section>
+
+        <!-- 背景音乐 -->
+        <section class="section" data-key="music" data-open="false">
+          <button class="section-toggle" type="button" aria-expanded="false">
+            <span class="section-toggle-label">背景音乐</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <label class="switch-row">
+            <span>启用背景音乐</span>
+            <input type="checkbox" id="music-enabled">
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          <div class="field">
+            <span class="field-label">音乐来源</span>
+            <div class="inline-input">
+              <input class="text-input" type="text" id="music-url" placeholder="音频 URL 或上传本地文件">
+              <button class="mini-btn" type="button" id="music-upload-btn">上传</button>
+              <button class="mini-btn ghost" type="button" id="music-clear-btn">清除</button>
+            </div>
+            <p class="field-help" id="music-status">未设置音乐</p>
+          </div>
+
+          <div class="field">
+            <div class="slider-head"><span class="field-label">音量</span><output id="music-volume-val">40%</output></div>
+            <input class="range" type="range" id="music-volume" min="0" max="1" step="0.02" value="0.4">
+          </div>
+
+          <label class="switch-row">
+            <span>循环播放</span>
+            <input type="checkbox" id="music-loop" checked>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          <p class="field-help">浏览器通常禁止有声自动播放。若首屏没有响起，点击右下角的播放按钮即可。</p>
+
+          </div></div>
+        </section>
+
+        <!-- 导航按钮 -->
+        <section class="section" data-key="buttons" data-open="true">
+          <button class="section-toggle" type="button" aria-expanded="true">
+            <span class="section-toggle-label">导航按钮</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <div class="editor-list" id="button-list"></div>
+          <button class="add-btn" type="button" id="button-add">
+            <svg class="icon"><use href="#i-plus"></use></svg>添加导航按钮
+          </button>
+          <p class="field-help">目标可填网址（如 <code>github.com</code>），也可填本地页面路径（如 <code>./pages/a.html</code>）。图标留空时自动读取网站图标。</p>
+
+          </div></div>
+        </section>
+
+        <!-- 数据 -->
+        <section class="section" data-key="data" data-open="false">
+          <button class="section-toggle" type="button" aria-expanded="false">
+            <span class="section-toggle-label">数据备份</span>
+            <span class="section-toggle-chevron"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="accordion-wrap"><div class="accordion-inner">
+
+          <div class="data-actions">
+            <button class="wide-btn" type="button" id="export-btn">
+              <svg class="icon"><use href="#i-download"></use></svg>导出配置
+            </button>
+            <button class="wide-btn" type="button" id="import-btn">
+              <svg class="icon"><use href="#i-upload"></use></svg>导入配置
+            </button>
+            <button class="wide-btn danger" type="button" id="reset-btn">
+              <svg class="icon"><use href="#i-reset"></use></svg>恢复默认
+            </button>
+          </div>
+          <p class="field-help">配置保存在当前浏览器（localStorage），图标、背景图与音乐存放在本地 IndexedDB。更换浏览器或清理缓存前，建议导出一份 JSON 备份。</p>
+
+          </div></div>
+        </section>
+
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 隐藏文件选择器 -->
+  <input type="file" id="file-icon" accept="image/*" hidden>
+  <input type="file" id="file-path" accept=".html,.htm,.xhtml" hidden>
+  <input type="file" id="file-bg" accept="image/*" hidden>
+  <input type="file" id="file-music" accept="audio/*" hidden>
+  <input type="file" id="file-import" accept="application/json,.json" hidden>
+
+  <!-- 图标 sprite -->
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.2"/><path d="m20.5 20.5-4-4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.2 14.6a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-3.99 0v-.1a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-3.99h.1a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10 4.1V4a2 2 0 1 1 3.99 0v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 3.99h-.1a1.7 1.7 0 0 0-1.7 1.48Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V5h5v2M6.5 7l.9 13h9.2l.9-13"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="17" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v4.5h16V15"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7.5 11.5 12 16l4.5-4.5"/><path d="M4 15v4.5h16V15"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3"/><path d="M3 4.5V10h5.5"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6.5 9H3v6h3.5L11 19z"/><path d="M15 8.5a5 5 0 0 1 0 7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.12 2.12 0 1 0-3-3L5 17v3z"/></symbol>
+  </svg>
+
+  <script src="js/default-preset.js?v=20261210e"></script>
+  <script src="js/store.js?v=20261210e"></script>
+  <script src="js/icons.js?v=20261210e"></script>
+  <script src="js/theme.js?v=20261210e"></script>
+  <script src="js/search.js?v=20261210e"></script>
+  <script src="js/shortcuts.js?v=20261210e"></script>
+  <script src="js/music.js?v=20261210e"></script>
+  <script src="js/settings.js?v=20261210e"></script>
+  <script src="js/app.js?v=20261210e"></script>
+</body>
+</html>

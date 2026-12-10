@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>任务清单</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234C6FFF'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="app">
+        <header class="page-head">
+            <div class="page-title">
+                <h1>任务清单</h1>
+                <p class="subtitle">添加待办任务，自动计算倒计时，并在到期前提醒</p>
+            </div>
+            <div class="today-badge">
+                <span class="today-label">今天</span>
+                <span class="today-date" id="todayText"></span>
+            </div>
+        </header>
+
+        <section class="card add-card">
+            <div class="add-grid">
+                <label class="field">
+                    <span class="field-label">任务名称</span>
+                    <input id="taskName" type="text" maxlength="100" autocomplete="off" placeholder="例如：提交周报" />
+                </label>
+                <label class="field">
+                    <span class="field-label">截止日期</span>
+                    <input id="deadline" type="date" />
+                </label>
+                <div class="add-actions">
+                    <span class="preview" id="previewText"></span>
+                    <button type="button" class="btn-primary" id="addButton">添加任务</button>
+                </div>
+            </div>
+            <p class="form-error" id="formError" hidden></p>
+        </section>
+
+        <section class="board">
+            <div class="tab-bar" role="tablist">
+                <button type="button" class="tab is-active" role="tab" data-tab="active" aria-selected="true">
+                    待办任务 <span class="badge badge-blue" id="activeCount">0</span>
+                </button>
+                <button type="button" class="tab" role="tab" data-tab="completed" aria-selected="false">
+                    已完成 <span class="badge badge-green" id="completedCount">0</span>
+                </button>
+            </div>
+
+            <div class="card panel" id="panelActive" role="tabpanel">
+                <div class="table-wrap">
+                    <table class="task-table">
+                        <colgroup>
+                            <col />
+                            <col style="width: 140px" />
+                            <col style="width: 150px" />
+                            <col style="width: 252px" />
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>任务名称</th>
+                                <th>截止日期</th>
+                                <th>倒计时</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activeBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card panel" id="panelCompleted" role="tabpanel" hidden>
+                <div class="completed-toolbar">
+                    <span class="toolbar-hint">完成任务后会自动记录到本地，也可以随时导出为 CSV。</span>
+                    <button type="button" class="btn-primary btn-sm" id="exportButton">导出已完成任务</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="task-table">
+                        <colgroup>
+                            <col />
+                            <col style="width: 150px" />
+                            <col style="width: 180px" />
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th>任务名称</th>
+                                <th>截止日期</th>
+                                <th>完成时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="completedBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 编辑任务 -->
+    <div class="modal-mask" id="editMask" hidden>
+        <div class="modal modal-edit" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+            <h2 id="editTitle">编辑任务</h2>
+            <label class="field">
+                <span class="field-label">任务名称</span>
+                <input id="editName" type="text" maxlength="100" autocomplete="off" />
+            </label>
+            <label class="field field-gap">
+                <span class="field-label">截止日期</span>
+                <input id="editDeadline" type="date" />
+            </label>
+            <p class="edit-hint" id="editHint"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" id="editCancel">取消</button>
+                <button type="button" class="btn-primary" id="editSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 到期提醒 -->
+    <div class="modal-mask" id="remindMask" hidden>
+        <div class="modal modal-remind" role="dialog" aria-modal="true" aria-labelledby="remindTitle">
+            <h2 id="remindTitle">任务到期提醒</h2>
+            <p class="remind-lead" id="remindLead"></p>
+            <ul class="remind-list" id="remindList"></ul>
+            <div class="modal-actions">
+                <button type="button" class="btn-primary" id="remindOk">知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
