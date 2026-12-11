@@ -160,7 +160,7 @@
     {
       "id": "b_mxiqehp65xdh",
       "name": "黄夏模拟器",
-      "target": "./apps/RunningPigs/index.html",
+      "target": "./apps/RunningPig/index.html",
       "icon": "idb:icon_mxiqmtnb4ia3",
       "group": "游戏",
       "visible": true,
