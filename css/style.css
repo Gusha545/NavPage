@@ -393,16 +393,6 @@ body[data-texture="pulse"] .bg-texture {
   --chip-hue: 210;
 }
 
-/* ========== 网格 overlay（scattered 持续显示） ========== */
-.grid-overlay {
-  position: absolute; inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  color: color-mix(in srgb, var(--accent) 38%, transparent);
-  opacity: 0.5;
-  transition: opacity 0.4s var(--ease);
-}
-
 /* ========== shortcuts 容器 ========== */
 .shortcuts {
   position: relative;

@@ -68,26 +68,6 @@
     });
   }
 
-  /* ---------- scattered 网格 overlay ---------- */
-  function bindScatteredOverlay() {
-    const overlay = document.getElementById("grid-overlay");
-    if (!overlay) return;
-    const update = () => {
-      const scattered = Nav.config.layout.mode === "scattered";
-      overlay.hidden = !scattered;
-      if (!scattered) return;
-      const step = Nav.config.layout.snapStep || 16;
-      overlay.style.setProperty("--grid-step", step + "px");
-      overlay.style.backgroundImage =
-        "linear-gradient(to right, currentColor 1px, transparent 1px)," +
-        "linear-gradient(to bottom, currentColor 1px, transparent 1px)";
-      overlay.style.backgroundSize = step + "px " + step + "px";
-      overlay.style.color = Nav.config.theme.accent;
-    };
-    document.addEventListener("nav:config-reload", update);
-    update();
-  }
-
   /* ---------- 默认预设：内联 js/default-preset.js 兜底，http 下再尝试 config.default.json ---------- */
   async function loadDefaultPreset() {
     let data = window.NAV_DEFAULT_PRESET || null;
@@ -199,7 +179,6 @@
     Nav.music.apply();
 
     renderGroupChips();
-    bindScatteredOverlay();
     bindQuickPresets();
 
     document.addEventListener("nav:config-reload", renderGroupChips);

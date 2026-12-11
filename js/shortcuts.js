@@ -308,6 +308,8 @@
       if (Nav.config.layout.mode !== "scattered") {
         enterScatterFromCurrent();
         // 注意：不重算 elRect，始终用按下时的抓取偏移，避免切换瞬间的位置偏差被带进拖拽
+      } else {
+        drawGrid();
       }
     }
     event.preventDefault();
