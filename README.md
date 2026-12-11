@@ -14,14 +14,6 @@
     ├── Rank/               图片分级（从夯到拉）
     └── TaskList/           任务清单
 ```
-
-## 部署到 GitHub Pages
-
-1. 把本目录的全部文件上传到仓库根目录。
-2. 打开仓库的 **Settings → Pages**。
-3. **Source** 选择 `Deploy from a branch`，分支选 `main`，目录选 `/ (root)`，保存。
-4. 等待构建完成后访问 `https://<用户名>.github.io/<仓库名>/`。
-
 ## 使用
 
 - 首次打开会自动套用 `config.default.json`，按钮、主题、背景都在页面里配置。

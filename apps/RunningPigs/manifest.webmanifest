@@ -1,0 +1,15 @@
+{
+    "name": "黄夏模拟器",
+    "short_name": "黄夏模拟器",
+    "start_url": "index.html",
+    "display": "fullscreen",
+    "background_color": "#231F20",
+    "theme_color": "#000",
+    "description": "Running Pigs by.Gusha545",
+    "icons": [{
+      "src": "TemplateData/icons/unity-logo-dark.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }]
+  }
