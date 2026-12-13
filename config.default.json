@@ -128,16 +128,6 @@
       "y": null
     },
     {
-      "id": "b_mxhjv5sxtfe0",
-      "name": "Leet X Git",
-      "target": "./apps/CommitsCombiner/index.html",
-      "icon": "idb:icon_mxhmes8oolbt",
-      "group": "工具",
-      "visible": true,
-      "x": null,
-      "y": null
-    },
-    {
       "id": "b_mxhkojxc9yku",
       "name": "从夯到拉",
       "target": "./apps/Rank/index.html",
@@ -163,6 +153,16 @@
       "target": "./apps/RunningPig/index.html",
       "icon": "idb:icon_mxiqmtnb4ia3",
       "group": "游戏",
+      "visible": true,
+      "x": null,
+      "y": null
+    },
+    {
+      "id": "b_mxhjv5sxtfe0",
+      "name": "客户端",
+      "target": "https://github.com/Gusha545/NavPage",
+      "icon": "",
+      "group": "工具",
       "visible": true,
       "x": null,
       "y": null
